@@ -1,7 +1,5 @@
 flask
-discord.py
+flask-discord
 pymongo
-requests
 dnspython
 gunicorn
-groq
