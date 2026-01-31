@@ -1,0 +1,7 @@
+flask
+discord.py
+pymongo
+requests
+dnspython
+gunicorn
+groq
