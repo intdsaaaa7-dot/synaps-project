@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SYNAPSE | PAUL CASTELLANO</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #050505; color: white; font-family: sans-serif; }
+        .rgb-text {
+            background: linear-gradient(to right, red, orange, yellow, green, blue, indigo, violet, red);
+            background-size: 200% auto; -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent; animation: move-rgb 3s linear infinite; font-weight: 900;
+        }
+        @keyframes move-rgb { to { background-position: 200% center; } }
+        
+        #rainbow-bar {
+            position: fixed; top: -60px; left: 0; width: 100%; height: 50px;
+            background: linear-gradient(90deg, red, green, blue, red); z-index: 9999;
+            display: flex; align-items: center; justify-content: center; transition: 0.5s;
+        }
+        #rainbow-bar.active { top: 0; }
+        
+        .card-custom { background: #111; border: 1px solid #333; border-radius: 15px; padding: 20px; }
+    </style>
+</head>
+<body>
+
+<div id="rainbow-bar"><b id="rainbow-text">SISTEM ACTIVAT</b></div>
+
+<div class="container py-5 text-center">
+    <h1 class="rgb-text display-3">PAUL CASTELLANO</h1>
+    <p class="text-secondary">Dashboard Synapse GPT</p>
+
+    <div class="row mt-5">
+        <div class="col-md-6">
+            <div class="card-custom">
+                <h3 class="text-info">🏆 TOP SERVERE</h3>
+                <hr border-secondary>
+                {% for s in top_servers %}
+                    <div class="d-flex justify-content-between p-2">
+                        <span>{{ s.name }}</span>
+                        <span class="badge bg-primary">{{ s.points }} Pct</span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card-custom">
+                <h3 class="text-warning">👥 UTILIZATORI</h3>
+                <hr border-secondary>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for u in recent_users %}
+                        <span class="badge bg-dark border border-secondary">{{ u.username }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function triggerRainbow(msg) {
+        const bar = document.getElementById('rainbow-bar');
+        document.getElementById('rainbow-text').innerText = msg;
+        bar.classList.add('active');
+        new Audio('https://assets.mixkit.co/active_storage/sfx/2012/2012-preview.mp3').play();
+        setTimeout(() => bar.classList.remove('active'), 9000);
+    }
+</script>
+</body>
+</html>
