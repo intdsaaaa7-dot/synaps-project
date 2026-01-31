@@ -1,46 +1,57 @@
 import os
-import threading
-from flask import Flask, render_template, session, jsonify
-from bot import run_bot, db
-from datetime import datetime
+from flask import Flask, render_template, redirect, url_for
+from flask_discord import DiscordOAuth2Session, Unauthorized
+from pymongo import MongoClient
 
 app = Flask(__name__)
-app.secret_key = "paul_super_architect_key"
 
-# CONFIGURAȚIILE TALE
-TOKEN_BOT = "DISCORD_TOKEN"
-PAUL_ID = "1227305972062486640"
-chat_locked = False
+# --- CONFIGURARE DISCORD ---
+app.secret_key = b"synapse_secret_key_777" # Cheie pentru sesiuni sigure
+app.config["DISCORD_CLIENT_ID"] = os.environ.get('DISCORD_CLIENT_ID')
+app.config["DISCORD_CLIENT_SECRET"] = os.environ.get('DISCORD_CLIENT_SECRET')
+app.config["DISCORD_REDIRECT_URI"] = "https://synaps-project.onrender.com/callback"
 
-@app.route('/')
-def index():
+discord = DiscordOAuth2Session(app)
+
+# --- CONFIGURARE MONGO ---
+MONGO_URL = os.environ.get('MONGO_URL')
+client = MongoClient(MONGO_URL)
+db = client['DiscordBot']
+users_collection = db['users']
+
+@app.route("/")
+def portal():
+    # Încercăm să luăm datele din DB pentru tabel
     try:
-        # Preluăm datele din MongoDB pentru pagină
-        top_servers = list(db.servers.find().sort("points", -1).limit(10))
-        recent_users = list(db.users.find().limit(12))
-    except Exception as e:
-        print(f"Eroare DB: {e}")
-        top_servers = []
-        recent_users = []
+        top_users = list(users_collection.find().sort("points", -1).limit(10))
+    except:
+        top_users = []
+    
+    # Verificăm dacă cineva este logat
+    user_data = None
+    is_paul = False
+    
+    if discord.authorized:
+        user_data = discord.fetch_user()
+        # Verificăm dacă ești TU (Paul)
+        if str(user_data.id) == "1227305972062486640":
+            is_paul = True
 
-    return render_template('portal.html', 
-                           is_owner=True, # Setat True pentru testare
-                           name="PAUL CASTELLANO",
-                           top_servers=top_servers,
-                           recent_users=recent_users,
-                           chat_locked=chat_locked)
+    return render_template("portal.html", users=top_users, logged_in_user=user_data, is_admin=is_paul)
 
-@app.route('/api/toggle_chat', methods=['POST'])
-def toggle_chat():
-    global chat_locked
-    chat_locked = not chat_locked
-    return jsonify({"locked": chat_locked})
+@app.route("/login")
+def login():
+    return discord.create_session()
+
+@app.route("/callback")
+def callback():
+    discord.callback()
+    return redirect(url_for("portal"))
+
+@app.route("/logout")
+def logout():
+    discord.revoke()
+    return redirect(url_for("portal"))
 
 if __name__ == "__main__":
-    # Pornim Botul într-un fir de execuție separat
-    threading.Thread(target=lambda: run_bot(TOKEN_BOT)).start()
-    
-    # Pornim Site-ul
-    port = int(os.environ.get("PORT", 10000))
-    print(f"🚀 Site-ul se deschide la: http://localhost:{port}")
-    app.run(host='0.0.0.0', port=port)
+    app.run(host="0.0.0.0", port=10000)
